@@ -15,573 +15,298 @@
 =====================================================================
 -->
 <html lang="en">
-
 <head>
-   <meta charset="utf-8">
-   <title>Chess Atlas</title>
-   <meta name="claude:search"
-      content="An interactive chess atlas. A board-style tile map of the world shows approximate grandmaster counts and chess stories by country, a timeline lists famous players across history, and a daily Wordle-style game asks you to guess a mystery chess player. Similar to a geography quiz crossed with chess history.">
-   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap"
-      rel="stylesheet">
-   <style>
-      /* ===== COLORS =====
+<meta charset="utf-8">
+<title>Chess Atlas</title>
+<meta name="claude:search" content="An interactive chess atlas. A board-style tile map of the world shows approximate grandmaster counts and chess stories by country, a timeline lists famous players across history, and a daily Wordle-style game asks you to guess a mystery chess player. Similar to a geography quiz crossed with chess history.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Newsreader:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ===== COLORS =====
    The first block is light mode. The block after it (inside prefers-color-scheme:dark)
    is dark mode. --teal is the main brand color, --gold is the highlight color. */
-      :root {
-         --bg: #f1f1f1;
-         --panel: #ffffff;
-         --ink: #14282a;
-         --muted: #55706f;
-         --line: #c9d7d2;
-         --teal: #1f4d4a;
-         --hot: #1f6f68;
-         --tile-a: #dbe7e2;
-         --tile-b: #c6d8d1;
-         --gold: #c98a0b;
-         --ok: #2e8b57;
-         --near: #d9a21b;
-         --no: #8a9a97;
-         box-sizing: border-box;
-         padding-top: env(safe-area-inset-top, 0px);
-         padding-bottom: env(safe-area-inset-bottom, 0px)
-      }
-
-      @media (prefers-color-scheme:dark) {
-         :root:not([data-theme="light"]) {
-            --bg: #0f0f1c;
-            --panel: #162627;
-            --ink: #e6efec;
-            --muted: #8fa9a5;
-            --line: #2a4040;
-            --teal: #7fc4ba;
-            --hot: #3fa597;
-            --tile-a: #1b2f30;
-            --tile-b: #223a3b;
-            --gold: #e8b13a;
-            --ok: #3aa56a;
-            --near: #c79a22;
-            --no: #4b5f5c
-         }
-      }
-
-      :root[data-theme="dark"] {
-         --bg: #0f1b1c;
-         --panel: #162627;
-         --ink: #e6efec;
-         --muted: #8fa9a5;
-         --line: #2a4040;
-         --teal: #7fc4ba;
-         --hot: #3fa597;
-         --tile-a: #1b2f30;
-         --tile-b: #223a3b;
-         --gold: #e8b13a;
-         --ok: #3aa56a;
-         --near: #c79a22;
-         --no: #4b5f5c
-      }
-
-      html {
-         scroll-padding-top: env(safe-area-inset-top, 0px)
-      }
-
-      * {
-         box-sizing: border-box
-      }
-
-      body {
-         margin: 0;
-         background: var(--bg);
-         color: var(--ink);
-         font-family: Newsreader, Georgia, serif;
-         font-size: 18px;
-         line-height: 1.55
-      }
-
-      h1,
-      h2,
-      h3,
-      button,
-      select,
-      input,
-      .tag {
-         font-family: "Bricolage Grotesque", system-ui, sans-serif
-      }
-
-      header,
-      section,
-      footer {
-         max-width: 960px;
-         margin: 0 auto;
-         padding: 28px 20px
-      }
-
-      h1 {
-         font-size: clamp(40px, 8vw, 76px);
-         line-height: .98;
-         margin: 0 0 12px;
-         font-weight: 800;
-         letter-spacing: -.02em;
-         color: var(--teal)
-      }
-
-      h2 {
-         font-size: 28px;
-         margin: 0 0 6px;
-         font-weight: 700
-      }
-
-      .lede {
-         max-width: 56ch;
-         color: var(--muted);
-         margin: 0
-      }
-
-      .bar {
-         display: flex;
-         gap: 8px;
-         flex-wrap: wrap;
-         margin: 16px 0
-      }
-
-      .bar button {
-         border: 1px solid var(--line);
-         background: var(--panel);
-         color: var(--ink);
-         padding: 8px 14px;
-         border-radius: 999px;
-         font-size: 15px;
-         cursor: pointer
-      }
-
-      .bar button[aria-pressed="true"] {
-         background: var(--teal);
-         color: var(--bg);
-         border-color: var(--teal)
-      }
-
-      button:focus-visible,
-      input:focus-visible,
-      .t:focus-visible {
-         outline: 3px solid var(--gold);
-         outline-offset: 2px
-      }
-
-      /* ===== MAP STYLES ===== */
-      .mapwrap {
-         overflow-x: auto;
-         padding-bottom: 6px
-      }
-
-      .map {
-         display: grid;
-         grid-template-columns: repeat(16, 1fr);
-         grid-auto-rows: 1fr;
-         gap: 3px;
-         min-width: 600px
-      }
-
-      .t {
-         aspect-ratio: 1;
-         border: 0;
-         border-radius: 3px;
-         font-size: 12px;
-         font-weight: 700;
-         color: var(--ink);
-         cursor: pointer;
-         padding: 0;
-         transition: transform .12s
-      }
-
-      .t:hover {
-         transform: scale(1.08)
-      }
-
-      .t.sel {
-         outline: 3px solid var(--gold);
-         outline-offset: 1px;
-         z-index: 2
-      }
-
-      .sq {
-         background: var(--tile-a)
-      }
-
-      .sq.b {
-         background: var(--tile-b)
-      }
-
-      .t.on {
-         background: color-mix(in srgb, var(--hot) calc(var(--i)*100%), var(--tile-a));
-         color: #fff
-      }
-
-      .t.dim {
-         opacity: .55
-      }
-
-      .panel {
-         background: var(--panel);
-         border: 1px solid var(--line);
-         border-radius: 10px;
-         padding: 18px 20px;
-         margin-top: 14px;
-         min-height: 112px
-      }
-
-      .panel h3 {
-         margin: 0 0 4px;
-         font-size: 22px
-      }
-
-      .big {
-         font-family: "Bricolage Grotesque", sans-serif;
-         font-weight: 800;
-         font-size: 34px;
-         color: var(--teal)
-      }
-
-      .legend {
-         color: var(--muted);
-         font-size: 15px;
-         margin: 8px 0 0
-      }
-
-      /* ===== TIMELINE STYLES ===== */
-      .tl {
-         list-style: none;
-         margin: 16px 0 0;
-         padding: 0 0 0 18px;
-         border-left: 3px solid var(--line)
-      }
-
-      .tl li {
-         position: relative;
-         padding: 0 0 16px 14px
-      }
-
-      .tl li:before {
-         content: "";
-         position: absolute;
-         left: -26px;
-         top: 9px;
-         width: 11px;
-         height: 11px;
-         border-radius: 50%;
-         background: var(--gold)
-      }
-
-      .tl b {
-         font-family: "Bricolage Grotesque", sans-serif
-      }
-
-      .tag {
-         font-size: 13px;
-         background: var(--tile-b);
-         padding: 2px 8px;
-         border-radius: 999px;
-         margin-left: 6px;
-         color: var(--teal)
-      }
-
-      .yr {
-         color: var(--muted);
-         font-variant-numeric: tabular-nums;
-         margin-right: 6px
-      }
-
-      /* ===== MYSTERY PLAYER GAME STYLES ===== */
-      .game {
-         background: var(--panel);
-         border: 1px solid var(--line);
-         border-radius: 10px;
-         padding: 18px 20px
-      }
-
-      .g-in {
-         display: flex;
-         gap: 8px;
-         flex-wrap: wrap
-      }
-
-      .g-in input {
-         flex: 1;
-         min-width: 200px;
-         padding: 10px 12px;
-         font-size: 16px;
-         border: 1px solid var(--line);
-         border-radius: 8px;
-         background: var(--bg);
-         color: var(--ink)
-      }
-
-      .g-in button {
-         padding: 10px 18px;
-         border: 0;
-         border-radius: 8px;
-         background: var(--teal);
-         color: var(--bg);
-         font-size: 16px;
-         font-weight: 700;
-         cursor: pointer
-      }
-
-      .rows {
-         margin-top: 14px;
-         overflow-x: auto
-      }
-
-      .row {
-         display: grid;
-         grid-template-columns: 1.6fr 1fr 1fr 1fr .8fr;
-         gap: 4px;
-         margin-bottom: 4px;
-         min-width: 480px
-      }
-
-      .c {
-         padding: 8px 6px;
-         border-radius: 5px;
-         font-family: "Bricolage Grotesque", sans-serif;
-         font-size: 14px;
-         color: #fff;
-         text-align: center
-      }
-
-      .c.ok {
-         background: var(--ok)
-      }
-
-      .c.near {
-         background: var(--near);
-         color: #1a1a1a
-      }
-
-      .c.no {
-         background: var(--no)
-      }
-
-      .c.h {
-         background: none;
-         color: var(--muted);
-         font-size: 12px;
-         padding: 0 6px
-      }
-
-      .msg {
-         margin: 12px 0 0;
-         font-family: "Bricolage Grotesque", sans-serif;
-         font-weight: 700
-      }
-
-      footer {
-         color: var(--muted);
-         font-size: 15px
-      }
-
-      .theme {
-         position: absolute;
-         right: 16px;
-         top: calc(12px + env(safe-area-inset-top, 0px));
-         background: none;
-         border: 1px solid var(--line);
-         color: var(--ink);
-         border-radius: 999px;
-         padding: 6px 12px;
-         font-size: 14px;
-         cursor: pointer
-      }
-   </style>
+:root{--bg:#eef3f0;--panel:#ffffff;--ink:#14282a;--muted:#55706f;--line:#c9d7d2;--teal:#1f4d4a;--hot:#1f6f68;--tile-a:#dbe7e2;--tile-b:#c6d8d1;--gold:#c98a0b;--ok:#2e8b57;--near:#d9a21b;--no:#8a9a97;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b1c;--panel:#162627;--ink:#e6efec;--muted:#8fa9a5;--line:#2a4040;--teal:#7fc4ba;--hot:#3fa597;--tile-a:#1b2f30;--tile-b:#223a3b;--gold:#e8b13a;--ok:#3aa56a;--near:#c79a22;--no:#4b5f5c}}
+:root[data-theme="dark"]{--bg:#0f1b1c;--panel:#162627;--ink:#e6efec;--muted:#8fa9a5;--line:#2a4040;--teal:#7fc4ba;--hot:#3fa597;--tile-a:#1b2f30;--tile-b:#223a3b;--gold:#e8b13a;--ok:#3aa56a;--near:#c79a22;--no:#4b5f5c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Newsreader,Georgia,serif;font-size:18px;line-height:1.55}
+h1,h2,h3,button,select,input,.tag{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+header,section,footer{max-width:960px;margin:0 auto;padding:28px 20px}
+h1{font-size:clamp(40px,8vw,76px);line-height:.98;margin:0 0 12px;font-weight:800;letter-spacing:-.02em;color:var(--teal)}
+h2{font-size:28px;margin:0 0 6px;font-weight:700}
+.lede{max-width:56ch;color:var(--muted);margin:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.bar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:15px;cursor:pointer}
+.bar button[aria-pressed="true"]{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+button:focus-visible,input:focus-visible,.t:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* ===== MAP STYLES ===== */
+.mapwrap{overflow-x:auto;padding-bottom:6px}
+.map{display:grid;grid-template-columns:repeat(16,1fr);grid-auto-rows:1fr;gap:3px;min-width:600px}
+.t{aspect-ratio:1;border:0;border-radius:3px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;padding:0;transition:transform .12s}
+.t:hover{transform:scale(1.08)}
+.t.sel{outline:3px solid var(--gold);outline-offset:1px;z-index:2}
+.sq{background:var(--tile-a)}.sq.b{background:var(--tile-b)}
+.t.on{background:color-mix(in srgb,var(--hot) calc(var(--i)*100%),var(--tile-a));color:#fff}
+.t.dim{opacity:.55}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:14px;min-height:112px}
+.panel h3{margin:0 0 4px;font-size:22px}
+.big{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:34px;color:var(--teal)}
+.legend{color:var(--muted);font-size:15px;margin:8px 0 0}
+/* ===== TIMELINE STYLES ===== */
+.tl{list-style:none;margin:16px 0 0;padding:0 0 0 18px;border-left:3px solid var(--line)}
+.tl li{position:relative;padding:0 0 16px 14px}
+.tl li:before{content:"";position:absolute;left:-26px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--gold)}
+.tl b{font-family:"Bricolage Grotesque",sans-serif}
+.tag{font-size:13px;background:var(--tile-b);padding:2px 8px;border-radius:999px;margin-left:6px;color:var(--teal)}
+.yr{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+/* ===== MYSTERY PLAYER GAME STYLES ===== */
+.game{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.g-in{display:flex;gap:8px;flex-wrap:wrap}
+.g-in input{flex:1;min-width:200px;padding:10px 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.g-in button{padding:10px 18px;border:0;border-radius:8px;background:var(--teal);color:var(--bg);font-size:16px;font-weight:700;cursor:pointer}
+.rows{margin-top:14px;overflow-x:auto}
+.row{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr .8fr;gap:4px;margin-bottom:4px;min-width:480px}
+.c{padding:8px 6px;border-radius:5px;font-family:"Bricolage Grotesque",sans-serif;font-size:14px;color:#fff;text-align:center}
+.c.ok{background:var(--ok)}.c.near{background:var(--near);color:#1a1a1a}.c.no{background:var(--no)}.c.h{background:none;color:var(--muted);font-size:12px;padding:0 6px}
+.msg{margin:12px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-weight:700}
+.t.me{box-shadow:inset 0 0 0 3px var(--gold)}
+.res{margin-top:14px}
+.res h3{margin:0 0 6px;font-size:22px}
+.rt{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.rt div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:92px}
+.rt b{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:26px;color:var(--teal)}
+.rt span{font-size:14px;color:var(--muted)}
+footer{color:var(--muted);font-size:15px}
+.theme{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+</style>
 </head>
-
 <body>
-   <button class="theme" id="theme" type="button">Light / dark</button>
-   <!-- ===== TOP OF PAGE: title and intro ===== -->
-   <header>
-      <h1>Chess Atlas</h1>
-      <p class="lede">Every country plays the same 64 squares, but not in the same way. Tap the board-map to see where
-         grandmasters come from, read the stories behind them, then test yourself.</p>
-   </header>
+<button class="theme" id="theme" type="button">Light / dark</button>
+<!-- ===== TOP OF PAGE: title and intro ===== -->
+<header>
+<h1>Chess Atlas</h1>
+<p class="lede">Every country plays the same 64 squares, but not in the same way. Tap the board-map to see where grandmasters come from, read the stories behind them, then test yourself.</p>
+</header>
 
-   <!-- ===== SECTION 1: THE MAP. The squares themselves are built from the country list in the DATA section below. ===== -->
-   <section id="map-s">
-      <h2>The world as a chessboard</h2>
-      <p class="lede">Each square is a country, placed roughly where it sits on the globe.</p>
-      <div class="bar" role="group" aria-label="Map view">
-         <button type="button" id="m-gm" aria-pressed="true">Grandmasters</button>
-         <button type="button" id="m-wc" aria-pressed="false">World champion homelands</button>
-      </div>
-      <div class="mapwrap">
-         <div class="map" id="map"></div>
-      </div>
-      <p class="legend" id="legend"></p>
-      <div class="panel" id="panel" aria-live="polite">
-         <h3>Pick a square</h3>
-         <p class="lede">Select any country to see its grandmaster count and a piece of its chess story.</p>
-      </div>
-   </section>
+<!-- ===== SECTION 1: THE MAP. The squares themselves are built from the country list in the DATA section below. ===== -->
+<section id="map-s">
+<h2>The world as a chessboard</h2>
+<p class="lede">Each square is a country, placed roughly where it sits on the globe.</p>
+<div class="bar" role="group" aria-label="Map view">
+<button type="button" id="m-gm" aria-pressed="true">Grandmasters</button>
+<button type="button" id="m-wc" aria-pressed="false">World champion homelands</button>
+</div>
+<div class="mapwrap"><div class="map" id="map"></div></div>
+<p class="legend" id="legend"></p>
+<div class="panel" id="panel" aria-live="polite"><h3>Pick a square</h3><p class="lede">Select any country to see its grandmaster count and a piece of its chess story.</p></div>
+</section>
 
-   <!-- ===== SECTION 2: TIMELINE. The entries come from the T list in the DATA section below. ===== -->
-   <section id="time">
-      <h2>Faces and moments</h2>
-      <p class="lede">A short trip through chess history, from a Spanish priest to the youngest world champion.</p>
-      <ul class="tl" id="tl"></ul>
-   </section>
+<!-- ===== SECTION: USERNAME LOOKUP. The code for this is in the USERNAME LOOKUP part of the script below. ===== -->
+<section id="lookup">
+<h2>Find yourself on the map</h2>
+<p class="lede">Enter a chess.com or Lichess username to see current ratings and light up that player’s country on the board.</p>
+<div class="game">
+<div class="bar" role="group" aria-label="Chess site">
+<button type="button" id="s-cc" aria-pressed="true">chess.com</button>
+<button type="button" id="s-li" aria-pressed="false">Lichess</button>
+</div>
+<div class="g-in"><input id="ui" placeholder="Username" autocomplete="off" aria-label="Username"><button type="button" id="ub">Look up</button></div>
+<div id="uout" aria-live="polite"></div>
+</div>
+</section>
 
-   <!-- ===== SECTION 3: MYSTERY PLAYER GAME. The players come from the P list in the DATA section below. ===== -->
-   <section id="play">
-      <h2>Mystery player</h2>
-      <p class="lede">A new player every day. Six guesses. Green means a match, gold means close, grey means no.</p>
-      <div class="game">
-         <div class="g-in"><input id="gi" list="pl" placeholder="Type a player’s name" autocomplete="off"
-               aria-label="Guess a player"><datalist id="pl"></datalist><button type="button" id="gb">Guess</button>
-         </div>
-         <div class="rows" id="rows"></div>
-         <p class="msg" id="msg"></p>
-      </div>
-   </section>
+<!-- ===== SECTION 2: TIMELINE. The entries come from the T list in the DATA section below. ===== -->
+<section id="time">
+<h2>Faces and moments</h2>
+<p class="lede">A short trip through chess history, from a Spanish priest to the youngest world champion.</p>
+<ul class="tl" id="tl"></ul>
+</section>
 
-   <!-- ===== FOOTER: notes at the bottom of the page ===== -->
-   <footer>
-      <p>Grandmaster counts are rounded approximations of FIDE’s lists, meant for exploring rather than for the record.
-         Live ratings and a chess.com username lookup are the next features to add.</p>
-   </footer>
+<!-- ===== SECTION 3: MYSTERY PLAYER GAME. The players come from the P list in the DATA section below. ===== -->
+<section id="play">
+<h2>Mystery player</h2>
+<p class="lede">A new player every day. Six guesses. Green means a match, gold means close, grey means no.</p>
+<div class="game">
+<div class="g-in"><input id="gi" list="pl" placeholder="Type a player’s name" autocomplete="off" aria-label="Guess a player"><datalist id="pl"></datalist><button type="button" id="gb">Guess</button></div>
+<div class="rows" id="rows"></div>
+<p class="msg" id="msg"></p>
+</div>
+</section>
 
-   <script>
-      // ===================== DATA: COUNTRIES (shown on the map) =====================
-      // Each line: ["CODE", "Country name", column, row, grandmaster count, "story text"],
-      // column goes 0-15 (left to right) and row goes 0-6 (top to bottom).
-      // To add a country, copy a line, paste it, change the text, and pick an EMPTY column/row spot.
-      // The map is 16 squares wide and 7 tall.
-      var C = [
-         ["ISL", "Iceland", 5, 0, 10, "Reykjavik hosted the 1972 Fischer–Spassky match, and chess has been part of national life ever since."],
-         ["NOR", "Norway", 7, 0, 15, "Home of Magnus Carlsen, world champion from 2013 to 2023 and the top-rated player for over a decade."],
-         ["ENG", "England", 6, 1, 85, "The Staunton chess set, still the tournament standard, was designed here in 1849."],
-         ["NLD", "Netherlands", 7, 1, 45, "Max Euwe was world champion in 1935–37, and Wijk aan Zee hosts one of the great January tournaments."],
-         ["DEU", "Germany", 8, 1, 95, "Emanuel Lasker held the world title for 27 years, from 1894 to 1921."],
-         ["POL", "Poland", 9, 1, 45, "Jan-Krzysztof Duda ended Carlsen’s 125-game classical unbeaten streak in 2020."],
-         ["UKR", "Ukraine", 10, 1, 85, "Ruslan Ponomariov became FIDE world champion in 2002, then the youngest ever."],
-         ["RUS", "Russia", 11, 1, 250, "The Soviet school dominated the world title for decades: Botvinnik, Karpov, Kasparov and many more."],
-         ["FRA", "France", 6, 2, 80, "Philidor, the strongest player of the 18th century, played at the Café de la Régence in Paris."],
-         ["CZE", "Czechia", 8, 2, 35, "Wilhelm Steinitz, the first official world champion in 1886, was born in Prague."],
-         ["HUN", "Hungary", 9, 2, 55, "The Polgár sisters showed how far early training could go, and Judit became the strongest woman ever."],
-         ["GEO", "Georgia", 11, 2, 30, "Nona Gaprindashvili became the first woman to earn the grandmaster title, in 1978."],
-         ["AZE", "Azerbaijan", 12, 2, 30, "Garry Kasparov was born in Baku, and the country still produces elite players."],
-         ["UZB", "Uzbekistan", 13, 2, 20, "Nodirbek Abdusattorov won the World Rapid Championship in 2021 at the age of 17."],
-         ["ESP", "Spain", 6, 3, 60, "Ruy López wrote one of the first chess books in 1561, and his name lives on in a famous opening."],
-         ["ITA", "Italy", 7, 3, 35, "Players like Greco shaped early modern attacking theory in the 1600s."],
-         ["ARM", "Armenia", 11, 3, 40, "Chess has been a compulsory school subject here since 2011."],
-         ["IRN", "Iran", 12, 3, 25, "Alireza Firouzja was born in Babol and became a top-five player before switching to play for France."],
-         ["CHN", "China", 14, 3, 60, "Ding Liren became China’s first men’s world champion in 2023, and Ju Wenjun leads the women’s side."],
-         ["ISR", "Israel", 10, 4, 45, "Boris Gelfand challenged Anand for the world title in 2012, and club chess is hugely popular."],
-         ["IND", "India", 13, 4, 85, "Chess’s ancestor chaturanga came from India. Gukesh became the youngest world champion in 2024, at 18."],
-         ["PHL", "Philippines", 15, 4, 15, "Eugene Torre became Asia’s first grandmaster in 1974."],
-         ["VNM", "Vietnam", 14, 5, 15, "Lê Quang Liêm leads a growing scene that produces strong young players."],
-         ["CAN", "Canada", 2, 1, 25, "A large club scene and a strong youth pipeline, particularly around Toronto and Montreal."],
-         ["USA", "United States", 2, 2, 110, "Paul Morphy dazzled Europe in 1858, Bobby Fischer won the 1972 title, and St. Louis is now a chess capital."],
-         ["CUB", "Cuba", 3, 3, 15, "José Raúl Capablanca of Havana, world champion 1921–27, was said to play almost without effort."],
-         ["BRA", "Brazil", 4, 5, 20, "Henrique Mecking reached world number three in the 1970s."],
-         ["ARG", "Argentina", 3, 6, 20, "Miguel Najdorf settled in Buenos Aires in 1939 and made it a hub of South American chess."]
-      ];
-      // Countries that have been home to a world champion (used by the "World champion homelands" button).
-      // To add one, add CODE:1 inside the braces, separated by commas.
-      var WC = { RUS: 1, USA: 1, CUB: 1, DEU: 1, NLD: 1, IND: 1, NOR: 1, CHN: 1, CZE: 1 };
-      var view = "gm", sel = null, map = document.getElementById("map"), panel = document.getElementById("panel");
-      var mx = Math.max.apply(null, C.map(function (c) { return c[4] }));
-      var cells = {};
-      for (var r = 0; r < 7; r++)for (var k = 0; k < 16; k++) { var d = document.createElement("div"); d.className = "sq" + ((r + k) % 2 ? " b" : ""); d.style.cssText = "grid-column:" + (k + 1) + ";grid-row:" + (r + 1) + ";aspect-ratio:1;border-radius:3px;opacity:.5"; map.appendChild(d) }
-      C.forEach(function (c) {
-         var b = document.createElement("button"); b.type = "button"; b.className = "t sq" + ((c[2] + c[3]) % 2 ? " b" : ""); b.textContent = c[0]; b.setAttribute("aria-label", c[1]);
-         b.style.gridColumn = c[2] + 1; b.style.gridRow = c[3] + 1;
-         b.onclick = function () { pick(c) }; map.appendChild(b); cells[c[0]] = b
-      });
-      function paint() {
-         C.forEach(function (c) {
-            var b = cells[c[0]]; b.classList.remove("on", "dim");
-            if (view == "gm") { b.classList.add("on"); b.style.setProperty("--i", (Math.sqrt(c[4] / mx) * .95 + .05).toFixed(2)) }
-            else if (WC[c[0]]) { b.classList.add("on"); b.style.setProperty("--i", .9) } else b.classList.add("dim")
-         });
-         document.getElementById("legend").textContent = view == "gm" ? "Darker squares have more grandmasters (square-root scale)." : "Highlighted squares are the homelands of at least one undisputed world champion, by birth.";
-         document.getElementById("m-gm").setAttribute("aria-pressed", view == "gm");
-         document.getElementById("m-wc").setAttribute("aria-pressed", view == "wc")
-      }
-      function pick(c) {
-         if (sel) cells[sel].classList.remove("sel"); sel = c[0]; cells[sel].classList.add("sel");
-         panel.innerHTML = '<h3></h3><div class="big"></div><p class="lede"></p>';
-         panel.querySelector("h3").textContent = c[1];
-         panel.querySelector(".big").textContent = "~" + c[4] + " grandmasters";
-         panel.querySelector("p").textContent = c[5]
-      }
-      document.getElementById("m-gm").onclick = function () { view = "gm"; paint() };
-      document.getElementById("m-wc").onclick = function () { view = "wc"; paint() };
-      paint();
+<!-- ===== FOOTER: notes at the bottom of the page ===== -->
+<footer>
+<p>Grandmaster counts are rounded approximations of FIDE’s lists, meant for exploring rather than for the record. Ratings in the username lookup come live from chess.com and Lichess, and nothing you type is stored.</p>
+</footer>
 
-      // ===================== DATA: TIMELINE =====================
-      // Each line: [year, "Name", "COUNTRY CODE", "What happened"],
-      // Keep them in order by year, oldest first.
-      var T = [
-         [1561, "Ruy López", "ESP", "Publishes one of the first major chess books."],
-         [1858, "Paul Morphy", "USA", "Tours Europe and beats nearly every top player he meets."],
-         [1886, "Wilhelm Steinitz", "CZE", "Wins the first official world championship match."],
-         [1921, "José Raúl Capablanca", "CUB", "Takes the title from Lasker in Havana."],
-         [1948, "Mikhail Botvinnik", "RUS", "Starts the Soviet era of world champions."],
-         [1972, "Bobby Fischer", "USA", "Beats Spassky in Reykjavik during the Cold War."],
-         [1997, "Garry Kasparov", "RUS", "Loses a match to IBM’s Deep Blue computer."],
-         [2013, "Magnus Carlsen", "NOR", "Becomes world champion and holds the title for a decade."],
-         [2023, "Ding Liren", "CHN", "Becomes China’s first men’s world champion."],
-         [2024, "Gukesh Dommaraju", "IND", "Wins the title at 18, the youngest ever."]
-      ];
-      var tl = document.getElementById("tl");
-      T.forEach(function (t) {
-         var li = document.createElement("li");
-         li.innerHTML = '<span class="yr"></span><b></b><span class="tag"></span><br><span></span>';
-         li.children[0].textContent = t[0]; li.children[1].textContent = t[1]; li.children[2].textContent = t[2]; li.children[4].textContent = t[3]; tl.appendChild(li)
-      });
+<script>
+// ===================== DATA: COUNTRIES (shown on the map) =====================
+// Each line: ["CODE", "Country name", column, row, grandmaster count, "story text"],
+// column goes 0-15 (left to right) and row goes 0-6 (top to bottom).
+// To add a country, copy a line, paste it, change the text, and pick an EMPTY column/row spot.
+// The map is 16 squares wide and 7 tall.
+var C=[
+["ISL","Iceland",5,0,10,"Reykjavik hosted the 1972 Fischer–Spassky match, and chess has been part of national life ever since."],
+["NOR","Norway",7,0,15,"Home of Magnus Carlsen, world champion from 2013 to 2023 and the top-rated player for over a decade."],
+["ENG","England",6,1,85,"The Staunton chess set, still the tournament standard, was designed here in 1849."],
+["NLD","Netherlands",7,1,45,"Max Euwe was world champion in 1935–37, and Wijk aan Zee hosts one of the great January tournaments."],
+["DEU","Germany",8,1,95,"Emanuel Lasker held the world title for 27 years, from 1894 to 1921."],
+["POL","Poland",9,1,45,"Jan-Krzysztof Duda ended Carlsen’s 125-game classical unbeaten streak in 2020."],
+["UKR","Ukraine",10,1,85,"Ruslan Ponomariov became FIDE world champion in 2002, then the youngest ever."],
+["RUS","Russia",11,1,250,"The Soviet school dominated the world title for decades: Botvinnik, Karpov, Kasparov and many more."],
+["FRA","France",6,2,80,"Philidor, the strongest player of the 18th century, played at the Café de la Régence in Paris."],
+["CZE","Czechia",8,2,35,"Wilhelm Steinitz, the first official world champion in 1886, was born in Prague."],
+["HUN","Hungary",9,2,55,"The Polgár sisters showed how far early training could go, and Judit became the strongest woman ever."],
+["GEO","Georgia",11,2,30,"Nona Gaprindashvili became the first woman to earn the grandmaster title, in 1978."],
+["AZE","Azerbaijan",12,2,30,"Garry Kasparov was born in Baku, and the country still produces elite players."],
+["UZB","Uzbekistan",13,2,20,"Nodirbek Abdusattorov won the World Rapid Championship in 2021 at the age of 17."],
+["ESP","Spain",6,3,60,"Ruy López wrote one of the first chess books in 1561, and his name lives on in a famous opening."],
+["ITA","Italy",7,3,35,"Players like Greco shaped early modern attacking theory in the 1600s."],
+["ARM","Armenia",11,3,40,"Chess has been a compulsory school subject here since 2011."],
+["IRN","Iran",12,3,25,"Alireza Firouzja was born in Babol and became a top-five player before switching to play for France."],
+["CHN","China",14,3,60,"Ding Liren became China’s first men’s world champion in 2023, and Ju Wenjun leads the women’s side."],
+["ISR","Israel",10,4,45,"Boris Gelfand challenged Anand for the world title in 2012, and club chess is hugely popular."],
+["IND","India",13,4,85,"Chess’s ancestor chaturanga came from India. Gukesh became the youngest world champion in 2024, at 18."],
+["PHL","Philippines",15,4,15,"Eugene Torre became Asia’s first grandmaster in 1974."],
+["VNM","Vietnam",14,5,15,"Lê Quang Liêm leads a growing scene that produces strong young players."],
+["CAN","Canada",2,1,25,"A large club scene and a strong youth pipeline, particularly around Toronto and Montreal."],
+["USA","United States",2,2,110,"Paul Morphy dazzled Europe in 1858, Bobby Fischer won the 1972 title, and St. Louis is now a chess capital."],
+["CUB","Cuba",3,3,15,"José Raúl Capablanca of Havana, world champion 1921–27, was said to play almost without effort."],
+["BRA","Brazil",4,5,20,"Henrique Mecking reached world number three in the 1970s."],
+["ARG","Argentina",3,6,20,"Miguel Najdorf settled in Buenos Aires in 1939 and made it a hub of South American chess."]
+];
+// Countries that have been home to a world champion (used by the "World champion homelands" button).
+// To add one, add CODE:1 inside the braces, separated by commas.
+var WC={RUS:1,USA:1,CUB:1,DEU:1,NLD:1,IND:1,NOR:1,CHN:1,CZE:1};
+var view="gm",sel=null,map=document.getElementById("map"),panel=document.getElementById("panel");
+var mx=Math.max.apply(null,C.map(function(c){return c[4]}));
+var cells={};
+for(var r=0;r<7;r++)for(var k=0;k<16;k++){var d=document.createElement("div");d.className="sq"+((r+k)%2?" b":"");d.style.cssText="grid-column:"+(k+1)+";grid-row:"+(r+1)+";aspect-ratio:1;border-radius:3px;opacity:.5";map.appendChild(d)}
+C.forEach(function(c){
+var b=document.createElement("button");b.type="button";b.className="t sq"+((c[2]+c[3])%2?" b":"");b.textContent=c[0];b.setAttribute("aria-label",c[1]);
+b.style.gridColumn=c[2]+1;b.style.gridRow=c[3]+1;
+b.onclick=function(){pick(c)};map.appendChild(b);cells[c[0]]=b});
+function paint(){
+C.forEach(function(c){var b=cells[c[0]];b.classList.remove("on","dim");
+if(view=="gm"){b.classList.add("on");b.style.setProperty("--i",(Math.sqrt(c[4]/mx)*.95+.05).toFixed(2))}
+else if(WC[c[0]]){b.classList.add("on");b.style.setProperty("--i",.9)}else b.classList.add("dim")});
+document.getElementById("legend").textContent=view=="gm"?"Darker squares have more grandmasters (square-root scale).":"Highlighted squares are the homelands of at least one undisputed world champion, by birth.";
+document.getElementById("m-gm").setAttribute("aria-pressed",view=="gm");
+document.getElementById("m-wc").setAttribute("aria-pressed",view=="wc")}
+function pick(c){
+if(sel)cells[sel].classList.remove("sel");sel=c[0];cells[sel].classList.add("sel");
+panel.innerHTML='<h3></h3><div class="big"></div><p class="lede"></p>';
+panel.querySelector("h3").textContent=c[1];
+panel.querySelector(".big").textContent="~"+c[4]+" grandmasters";
+panel.querySelector("p").textContent=c[5]}
+document.getElementById("m-gm").onclick=function(){view="gm";paint()};
+document.getElementById("m-wc").onclick=function(){view="wc";paint()};
+paint();
 
-      // ===================== DATA: MYSTERY PLAYERS (for the daily game) =====================
-      // Each line: ["Name", "COUNTRY CODE", "Continent", birth year, 1 or 0],
-      // The last number is 1 if the player was world champion, 0 if not.
-      // Continents must be spelled the same way every time (Europe, Asia, N. America).
-      // Adding more players makes the daily game less repetitive.
-      var P = [
-         ["Magnus Carlsen", "NOR", "Europe", 1990, 1], ["Garry Kasparov", "RUS", "Europe", 1963, 1], ["Anatoly Karpov", "RUS", "Europe", 1951, 1],
-         ["Bobby Fischer", "USA", "N. America", 1943, 1], ["Viswanathan Anand", "IND", "Asia", 1969, 1], ["Gukesh Dommaraju", "IND", "Asia", 2006, 1],
-         ["Ding Liren", "CHN", "Asia", 1992, 1], ["Capablanca", "CUB", "N. America", 1888, 1], ["Emanuel Lasker", "DEU", "Europe", 1868, 1],
-         ["Max Euwe", "NLD", "Europe", 1901, 1], ["Mikhail Botvinnik", "RUS", "Europe", 1911, 1], ["Wilhelm Steinitz", "CZE", "Europe", 1836, 1],
-         ["Paul Morphy", "USA", "N. America", 1837, 0], ["Judit Polgár", "HUN", "Europe", 1976, 0], ["Fabiano Caruana", "USA", "N. America", 1992, 0],
-         ["Hikaru Nakamura", "USA", "N. America", 1987, 0], ["Alireza Firouzja", "FRA", "Europe", 2003, 0], ["Nodirbek Abdusattorov", "UZB", "Asia", 2004, 0],
-         ["Ian Nepomniachtchi", "RUS", "Europe", 1990, 0], ["Boris Gelfand", "ISR", "Asia", 1968, 0], ["Nigel Short", "ENG", "Europe", 1965, 0], ["Eugene Torre", "PHL", "Asia", 1951, 0]
-      ];
-      var dl = document.getElementById("pl");
-      P.forEach(function (p) { var o = document.createElement("option"); o.value = p[0]; dl.appendChild(o) });
-      // ===================== GAME LOGIC and PAGE BEHAVIOR (you can ignore everything below until you want to change how things work) =====================
-      var today = Math.floor(new Date().getTime() / 864e5);
-      var ans = P[today % P.length], tries = 0, done = false, rows = document.getElementById("rows"), msg = document.getElementById("msg");
-      function hdr() { var r = document.createElement("div"); r.className = "row";["Player", "Country", "Continent", "Born", "Champion"].forEach(function (h) { var c = document.createElement("div"); c.className = "c h"; c.textContent = h; r.appendChild(c) }); rows.appendChild(r) }
-      hdr();
-      function cell(txt, cls) { var c = document.createElement("div"); c.className = "c " + cls; c.textContent = txt; return c }
-      function guess() {
-         if (done) return; var v = document.getElementById("gi").value.trim().toLowerCase();
-         var p = P.filter(function (x) { return x[0].toLowerCase() == v })[0];
-         if (!p) { msg.textContent = "Pick a name from the list to guess."; return }
-         tries++; var r = document.createElement("div"); r.className = "row";
-         r.appendChild(cell(p[0], p[0] == ans[0] ? "ok" : "no"));
-         r.appendChild(cell(p[1], p[1] == ans[1] ? "ok" : "no"));
-         r.appendChild(cell(p[2], p[2] == ans[2] ? "ok" : "no"));
-         var df = ans[3] - p[3];
-         r.appendChild(cell(p[3] + (df > 0 ? " ↑" : df < 0 ? " ↓" : ""), df == 0 ? "ok" : Math.abs(df) <= 10 ? "near" : "no"));
-         r.appendChild(cell(p[4] ? "Yes" : "No", p[4] == ans[4] ? "ok" : "no"));
-         rows.appendChild(r); document.getElementById("gi").value = "";
-         if (p[0] == ans[0]) { done = true; msg.textContent = "Solved in " + tries + " of 6. Come back tomorrow for a new player." }
-         else if (tries >= 6) { done = true; msg.textContent = "Out of guesses. Today’s player was " + ans[0] + "." }
-         else msg.textContent = (6 - tries) + " guesses left. Arrows point toward the birth year."
-      }
-      document.getElementById("gb").onclick = guess;
-      document.getElementById("gi").onkeydown = function (e) { if (e.key == "Enter") guess() };
-      document.getElementById("theme").onclick = function () { var d = document.documentElement, dk = d.getAttribute("data-theme") == "dark" || (!d.getAttribute("data-theme") && matchMedia("(prefers-color-scheme:dark)").matches); d.setAttribute("data-theme", dk ? "light" : "dark") };
-   </script>
+// ===================== DATA: TIMELINE =====================
+// Each line: [year, "Name", "COUNTRY CODE", "What happened"],
+// Keep them in order by year, oldest first.
+var T=[
+[1561,"Ruy López","ESP","Publishes one of the first major chess books."],
+[1858,"Paul Morphy","USA","Tours Europe and beats nearly every top player he meets."],
+[1886,"Wilhelm Steinitz","CZE","Wins the first official world championship match."],
+[1921,"José Raúl Capablanca","CUB","Takes the title from Lasker in Havana."],
+[1948,"Mikhail Botvinnik","RUS","Starts the Soviet era of world champions."],
+[1972,"Bobby Fischer","USA","Beats Spassky in Reykjavik during the Cold War."],
+[1997,"Garry Kasparov","RUS","Loses a match to IBM’s Deep Blue computer."],
+[2013,"Magnus Carlsen","NOR","Becomes world champion and holds the title for a decade."],
+[2023,"Ding Liren","CHN","Becomes China’s first men’s world champion."],
+[2024,"Gukesh Dommaraju","IND","Wins the title at 18, the youngest ever."]
+];
+var tl=document.getElementById("tl");
+T.forEach(function(t){var li=document.createElement("li");
+li.innerHTML='<span class="yr"></span><b></b><span class="tag"></span><br><span></span>';
+li.children[0].textContent=t[0];li.children[1].textContent=t[1];li.children[2].textContent=t[2];li.children[4].textContent=t[3];tl.appendChild(li)});
+
+// ===================== DATA: MYSTERY PLAYERS (for the daily game) =====================
+// Each line: ["Name", "COUNTRY CODE", "Continent", birth year, 1 or 0],
+// The last number is 1 if the player was world champion, 0 if not.
+// Continents must be spelled the same way every time (Europe, Asia, N. America).
+// Adding more players makes the daily game less repetitive.
+var P=[
+["Magnus Carlsen","NOR","Europe",1990,1],["Garry Kasparov","RUS","Europe",1963,1],["Anatoly Karpov","RUS","Europe",1951,1],
+["Bobby Fischer","USA","N. America",1943,1],["Viswanathan Anand","IND","Asia",1969,1],["Gukesh Dommaraju","IND","Asia",2006,1],
+["Ding Liren","CHN","Asia",1992,1],["Capablanca","CUB","N. America",1888,1],["Emanuel Lasker","DEU","Europe",1868,1],
+["Max Euwe","NLD","Europe",1901,1],["Mikhail Botvinnik","RUS","Europe",1911,1],["Wilhelm Steinitz","CZE","Europe",1836,1],
+["Paul Morphy","USA","N. America",1837,0],["Judit Polgár","HUN","Europe",1976,0],["Fabiano Caruana","USA","N. America",1992,0],
+["Hikaru Nakamura","USA","N. America",1987,0],["Alireza Firouzja","FRA","Europe",2003,0],["Nodirbek Abdusattorov","UZB","Asia",2004,0],
+["Ian Nepomniachtchi","RUS","Europe",1990,0],["Boris Gelfand","ISR","Asia",1968,0],["Nigel Short","ENG","Europe",1965,0],["Eugene Torre","PHL","Asia",1951,0]
+];
+var dl=document.getElementById("pl");
+P.forEach(function(p){var o=document.createElement("option");o.value=p[0];dl.appendChild(o)});
+// ===================== USERNAME LOOKUP =====================
+// Asks chess.com or Lichess for a public profile, then lights up that country on the map.
+// To make more countries work, add them to the map list above AND add their 2-letter code here.
+var I2={IS:"ISL",NO:"NOR",GB:"ENG","GB-ENG":"ENG",XE:"ENG",NL:"NLD",DE:"DEU",PL:"POL",UA:"UKR",RU:"RUS",FR:"FRA",CZ:"CZE",HU:"HUN",GE:"GEO",AZ:"AZE",UZ:"UZB",ES:"ESP",IT:"ITA",AM:"ARM",IR:"IRN",CN:"CHN",IL:"ISR",IN:"IND",PH:"PHL",VN:"VNM",CA:"CAN",US:"USA",CU:"CUB",BR:"BRA",AR:"ARG"};
+var site="cc",uo=document.getElementById("uout"),meTile=null;
+function setSite(x){site=x;document.getElementById("s-cc").setAttribute("aria-pressed",x=="cc");document.getElementById("s-li").setAttribute("aria-pressed",x=="li")}
+function getJSON(u){return fetch(u).then(function(r){if(r.status==404)throw new Error("nf");if(!r.ok)throw new Error("net");return r.json()})}
+function fail(e){uo.textContent=e&&e.message=="nf"?"No player with that username on this site. Check the spelling and the site button.":"Couldn’t reach the site right now. Try again in a moment."}
+function show(name,iso,rt){
+uo.innerHTML="";var d=document.createElement("div");d.className="res";
+var h=document.createElement("h3");h.textContent=name;d.appendChild(h);
+var row=document.createElement("div");row.className="rt";
+rt.forEach(function(x){if(x[1]==null)return;var b=document.createElement("div"),n=document.createElement("b"),l=document.createElement("span");n.textContent=x[1];l.textContent=x[0];b.appendChild(n);b.appendChild(l);row.appendChild(b)});
+if(row.children.length)d.appendChild(row);
+var p=document.createElement("p");p.className="lede";
+iso=(iso||"").toUpperCase();var code=I2[iso],c=C.filter(function(x){return x[0]==code})[0];
+if(meTile){meTile.classList.remove("me");meTile=null}
+if(c){p.textContent=name+" plays from "+c[1]+". That square is outlined in gold on the map.";meTile=cells[c[0]];meTile.classList.add("me");pick(c)}
+else if(iso)p.textContent="Country code "+iso+" isn’t on the map yet. Add it to the country list to see it.";
+else p.textContent="This profile doesn’t list a country, so there’s no square to highlight.";
+d.appendChild(p);
+if(c){var a=document.createElement("button");a.type="button";a.textContent="Show it on the map";a.className="lk";a.style.cssText="padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer";a.onclick=function(){document.getElementById("map-s").scrollIntoView({behavior:"smooth"})};d.appendChild(a)}
+uo.appendChild(d)}
+function look(){
+var u=document.getElementById("ui").value.trim();
+if(!u){uo.textContent="Type a username first.";return}
+uo.textContent="Looking up "+u+"…";
+var enc=encodeURIComponent(u.toLowerCase());
+if(site=="cc"){
+Promise.all([getJSON("https://api.chess.com/pub/player/"+enc),getJSON("https://api.chess.com/pub/player/"+enc+"/stats").catch(function(e){if(e.message=="nf")return {};throw e})]).then(function(a){
+var p=a[0],st=a[1],iso=p.country?String(p.country).split("/").pop():"";
+function g(k){return st[k]&&st[k].last?st[k].last.rating:null}
+show(p.username||u,iso,[["Rapid",g("chess_rapid")],["Blitz",g("chess_blitz")],["Bullet",g("chess_bullet")]])}).catch(fail)
+}else{
+getJSON("https://lichess.org/api/user/"+enc).then(function(p){
+var pf=p.perfs||{};function g(k){return pf[k]&&pf[k].rating?pf[k].rating:null}
+show(p.username||u,(p.profile&&p.profile.country)||"",[["Rapid",g("rapid")],["Blitz",g("blitz")],["Bullet",g("bullet")],["Classical",g("classical")]])}).catch(fail)}}
+document.getElementById("s-cc").onclick=function(){setSite("cc")};
+document.getElementById("s-li").onclick=function(){setSite("li")};
+document.getElementById("ub").onclick=look;
+document.getElementById("ui").onkeydown=function(e){if(e.key=="Enter")look()};
+
+// ===================== GAME LOGIC and PAGE BEHAVIOR (you can ignore everything below until you want to change how things work) =====================
+var today=Math.floor(new Date().getTime()/864e5);
+var ans=P[today%P.length],tries=0,done=false,rows=document.getElementById("rows"),msg=document.getElementById("msg");
+function hdr(){var r=document.createElement("div");r.className="row";["Player","Country","Continent","Born","Champion"].forEach(function(h){var c=document.createElement("div");c.className="c h";c.textContent=h;r.appendChild(c)});rows.appendChild(r)}
+hdr();
+function cell(txt,cls){var c=document.createElement("div");c.className="c "+cls;c.textContent=txt;return c}
+function guess(){
+if(done)return;var v=document.getElementById("gi").value.trim().toLowerCase();
+var p=P.filter(function(x){return x[0].toLowerCase()==v})[0];
+if(!p){msg.textContent="Pick a name from the list to guess.";return}
+tries++;var r=document.createElement("div");r.className="row";
+r.appendChild(cell(p[0],p[0]==ans[0]?"ok":"no"));
+r.appendChild(cell(p[1],p[1]==ans[1]?"ok":"no"));
+r.appendChild(cell(p[2],p[2]==ans[2]?"ok":"no"));
+var df=ans[3]-p[3];
+r.appendChild(cell(p[3]+(df>0?" ↑":df<0?" ↓":""),df==0?"ok":Math.abs(df)<=10?"near":"no"));
+r.appendChild(cell(p[4]?"Yes":"No",p[4]==ans[4]?"ok":"no"));
+rows.appendChild(r);document.getElementById("gi").value="";
+if(p[0]==ans[0]){done=true;msg.textContent="Solved in "+tries+" of 6. Come back tomorrow for a new player."}
+else if(tries>=6){done=true;msg.textContent="Out of guesses. Today’s player was "+ans[0]+"."}
+else msg.textContent=(6-tries)+" guesses left. Arrows point toward the birth year."}
+document.getElementById("gb").onclick=guess;
+document.getElementById("gi").onkeydown=function(e){if(e.key=="Enter")guess()};
+document.getElementById("theme").onclick=function(){var d=document.documentElement,dk=d.getAttribute("data-theme")=="dark"||(!d.getAttribute("data-theme")&&matchMedia("(prefers-color-scheme:dark)").matches);d.setAttribute("data-theme",dk?"light":"dark")};
+</script>
 </body>
-
 </html>
