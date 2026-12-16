@@ -79,6 +79,11 @@ button:focus-visible,input:focus-visible,.t:focus-visible{outline:3px solid var(
 .rt div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:92px}
 .rt b{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:26px;color:var(--teal)}
 .rt span{font-size:14px;color:var(--muted)}
+.bar input{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-size:15px;min-width:170px}
+.bar button.good{background:var(--ok);color:#fff;border-color:var(--ok)}
+.bar button.bad{background:var(--no);color:#fff;border-color:var(--no)}
+.share{margin-top:10px;padding:10px 18px;border:0;border-radius:8px;background:var(--teal);color:var(--bg);font-size:16px;font-weight:700;cursor:pointer}
+pre.sh{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;font-size:15px}
 footer{color:var(--muted);font-size:15px}
 .theme{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top,0px));background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
 </style>
@@ -98,6 +103,8 @@ footer{color:var(--muted);font-size:15px}
 <div class="bar" role="group" aria-label="Map view">
 <button type="button" id="m-gm" aria-pressed="true">Grandmasters</button>
 <button type="button" id="m-wc" aria-pressed="false">World champion homelands</button>
+<button type="button" id="m-rn">Surprise me</button>
+<input id="cs" list="cl" placeholder="Search a country" aria-label="Search a country" autocomplete="off"><datalist id="cl"></datalist>
 </div>
 <div class="mapwrap"><div class="map" id="map"></div></div>
 <p class="legend" id="legend"></p>
@@ -133,6 +140,18 @@ footer{color:var(--muted);font-size:15px}
 <div class="g-in"><input id="gi" list="pl" placeholder="Type a player’s name" autocomplete="off" aria-label="Guess a player"><datalist id="pl"></datalist><button type="button" id="gb">Guess</button></div>
 <div class="rows" id="rows"></div>
 <p class="msg" id="msg"></p>
+</div>
+</section>
+
+<!-- ===== SECTION: WHICH COUNTRY? QUIZ. Clues come from the country stories in the DATA section. ===== -->
+<section id="quiz">
+<h2>Which country?</h2>
+<p class="lede">Read the clue, pick the country, and see how long you can keep a streak.</p>
+<div class="game">
+<p id="qc"></p>
+<div class="bar" id="qo"></div>
+<p class="msg" id="qm"></p>
+<div class="g-in"><button type="button" id="qn">Next clue</button></div>
 </div>
 </section>
 
@@ -175,7 +194,12 @@ var C=[
 ["USA","United States",2,2,110,"Paul Morphy dazzled Europe in 1858, Bobby Fischer won the 1972 title, and St. Louis is now a chess capital."],
 ["CUB","Cuba",3,3,15,"José Raúl Capablanca of Havana, world champion 1921–27, was said to play almost without effort."],
 ["BRA","Brazil",4,5,20,"Henrique Mecking reached world number three in the 1970s."],
-["ARG","Argentina",3,6,20,"Miguel Najdorf settled in Buenos Aires in 1939 and made it a hub of South American chess."]
+["ARG","Argentina",3,6,20,"Miguel Najdorf settled in Buenos Aires in 1939 and made it a hub of South American chess."],
+["SWE","Sweden",8,0,15,"Pia Cramling has been among the world’s best women players for four decades."],
+["TUR","Turkey",10,3,20,"Istanbul hosted the 2000 Chess Olympiad, and chess is now taught in Turkish schools."],
+["EGY","Egypt",9,4,10,"Bassem Amin has won the African Championship several times and leads a growing scene."],
+["MEX","Mexico",2,3,10,"Carlos Torre beat former world champion Emanuel Lasker at Moscow 1925, and the Torre Attack opening carries his name."],
+["AUS","Australia",15,6,10,"Ian Rogers became Australia’s first grandmaster in 1985."]
 ];
 // Countries that have been home to a world champion (used by the "World champion homelands" button).
 // To add one, add CODE:1 inside the braces, separated by commas.
@@ -241,10 +265,41 @@ var P=[
 ];
 var dl=document.getElementById("pl");
 P.forEach(function(p){var o=document.createElement("option");o.value=p[0];dl.appendChild(o)});
+// ===================== MAP EXTRAS: search and random =====================
+C.slice().sort(function(a,b){return a[1]<b[1]?-1:1}).forEach(function(c){var o=document.createElement("option");o.value=c[1];document.getElementById("cl").appendChild(o)});
+document.getElementById("cs").oninput=function(){var v=this.value.trim().toLowerCase(),c=C.filter(function(x){return x[1].toLowerCase()==v})[0];if(c){pick(c);this.blur()}};
+document.getElementById("m-rn").onclick=function(){pick(C[Math.floor(Math.random()*C.length)])};
+
+// ===================== WHICH COUNTRY? QUIZ =====================
+var qs=0,qb=0,qa=null,ql=false;
+function qnext(){
+qa=C[Math.floor(Math.random()*C.length)];ql=false;
+document.getElementById("qc").textContent="Clue: "+qa[5].split(qa[1]).join("this country");
+var o=[qa];while(o.length<4){var x=C[Math.floor(Math.random()*C.length)];if(o.indexOf(x)<0)o.push(x)}
+o.sort(function(){return Math.random()-.5});
+var b=document.getElementById("qo");b.innerHTML="";
+o.forEach(function(c){var k=document.createElement("button");k.type="button";k.textContent=c[1];k.onclick=function(){qpick(c,k)};b.appendChild(k)});
+document.getElementById("qm").textContent="Streak: "+qs+" | Best: "+qb}
+function qpick(c,k){
+if(ql)return;ql=true;var m=document.getElementById("qm");
+if(c===qa){qs++;if(qs>qb)qb=qs;k.className="good";m.textContent="Correct. Streak: "+qs+" | Best: "+qb}
+else{k.className="bad";[].forEach.call(document.querySelectorAll("#qo button"),function(x){if(x.textContent==qa[1])x.className="good"});m.textContent="It was "+qa[1]+". Streak reset | Best: "+qb;qs=0}}
+document.getElementById("qn").onclick=qnext;qnext();
+
+// ===================== SHARE BUTTON for the mystery player game =====================
+var share=[];
+function endBtn(won){
+var b=document.createElement("button");b.type="button";b.className="share";b.textContent="Copy result to share";
+b.onclick=function(){
+var t="Mystery player "+(won?tries:"X")+"/6\n"+share.join("\n")+"\n"+location.href;
+var ok=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject();
+ok.then(function(){b.textContent="Copied"}).catch(function(){var p=document.createElement("pre");p.className="sh";p.textContent=t;b.parentNode.appendChild(p);b.textContent="Select and copy the text below"})};
+msg.parentNode.appendChild(b)}
+
 // ===================== USERNAME LOOKUP =====================
 // Asks chess.com or Lichess for a public profile, then lights up that country on the map.
 // To make more countries work, add them to the map list above AND add their 2-letter code here.
-var I2={IS:"ISL",NO:"NOR",GB:"ENG","GB-ENG":"ENG",XE:"ENG",NL:"NLD",DE:"DEU",PL:"POL",UA:"UKR",RU:"RUS",FR:"FRA",CZ:"CZE",HU:"HUN",GE:"GEO",AZ:"AZE",UZ:"UZB",ES:"ESP",IT:"ITA",AM:"ARM",IR:"IRN",CN:"CHN",IL:"ISR",IN:"IND",PH:"PHL",VN:"VNM",CA:"CAN",US:"USA",CU:"CUB",BR:"BRA",AR:"ARG"};
+var I2={IS:"ISL",NO:"NOR",GB:"ENG","GB-ENG":"ENG",XE:"ENG",NL:"NLD",DE:"DEU",PL:"POL",UA:"UKR",RU:"RUS",FR:"FRA",CZ:"CZE",HU:"HUN",GE:"GEO",AZ:"AZE",UZ:"UZB",ES:"ESP",IT:"ITA",AM:"ARM",IR:"IRN",CN:"CHN",IL:"ISR",IN:"IND",PH:"PHL",VN:"VNM",CA:"CAN",US:"USA",CU:"CUB",BR:"BRA",AR:"ARG",SE:"SWE",TR:"TUR",MX:"MEX",EG:"EGY",AU:"AUS"};
 var site="cc",uo=document.getElementById("uout"),meTile=null;
 function setSite(x){site=x;document.getElementById("s-cc").setAttribute("aria-pressed",x=="cc");document.getElementById("s-li").setAttribute("aria-pressed",x=="li")}
 function getJSON(u){return fetch(u).then(function(r){if(r.status==404)throw new Error("nf");if(!r.ok)throw new Error("net");return r.json()})}
@@ -301,8 +356,9 @@ var df=ans[3]-p[3];
 r.appendChild(cell(p[3]+(df>0?" ↑":df<0?" ↓":""),df==0?"ok":Math.abs(df)<=10?"near":"no"));
 r.appendChild(cell(p[4]?"Yes":"No",p[4]==ans[4]?"ok":"no"));
 rows.appendChild(r);document.getElementById("gi").value="";
-if(p[0]==ans[0]){done=true;msg.textContent="Solved in "+tries+" of 6. Come back tomorrow for a new player."}
-else if(tries>=6){done=true;msg.textContent="Out of guesses. Today’s player was "+ans[0]+"."}
+share.push([].map.call(r.children,function(c){return c.classList.contains("ok")?"🟩":c.classList.contains("near")?"🟨":"⬛"}).join(""));
+if(p[0]==ans[0]){done=true;msg.textContent="Solved in "+tries+" of 6. Come back tomorrow for a new player.";endBtn(true)}
+else if(tries>=6){done=true;msg.textContent="Out of guesses. Today’s player was "+ans[0]+".";endBtn(false)}
 else msg.textContent=(6-tries)+" guesses left. Arrows point toward the birth year."}
 document.getElementById("gb").onclick=guess;
 document.getElementById("gi").onkeydown=function(e){if(e.key=="Enter")guess()};
